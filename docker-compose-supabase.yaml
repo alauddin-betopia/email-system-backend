@@ -1,0 +1,163 @@
+
+services:
+  # --------------------
+  # Supabase Realtime Server
+  # --------------------
+  supabase-realtime:
+    image: supabase/realtime:v2.25.0
+    container_name: supabase-realtime
+    environment:
+      # Database Settings
+      DB_HOST: 172.27.0.1
+      DB_NAME: count_trust_admin
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_PORT: 5432
+      DB_SSL: "false"
+      DB_IP_VERSION: 4
+      
+      
+      # App Settings
+      PORT: 4000
+      HOSTNAME: localhost
+      # Ensure APP_NAME is simple and defined
+      APP_NAME: "realtime"
+      # Realtime requires a Region to be set in newer versions
+      REGION: "us-east-1"
+      SECRET_KEY_BASE: "5179731f1d1b678051b3ca3d68a3873164340eff87729bd50044b2e4eb917352d675c4f80953c37d463a5473c170bcc792780b7c538f4baddbca2a4604dca4c7"
+      
+      # Security
+      JWT_SECRET: "supersecretjwtkey"
+      REPLY_TIMEOUT: 10000
+    ports:
+      - "4000:4000"
+
+  # --------------------
+  # Supabase Auth (GoTrue)
+  # --------------------
+  supabase-auth:
+    image: supabase/gotrue:v2.7.1
+    container_name: supabase-auth
+    environment:
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: "postgres://postgres:password@172.27.0.1:5432/count_trust_admin"
+      GOTRUE_SITE_URL: "http://localhost:3000"
+      GOTRUE_JWT_SECRET: "supersecretjwtkey"
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "false"
+      # Added to ensure migrations have enough connections
+      GOTRUE_DB_MAX_POOL_SIZE: 20
+    ports:
+      - "9999:9999"
+
+  # --------------------
+  # Supabase Storage
+  # --------------------
+  supabase-storage:
+    image: supabase/storage-api:v0.23.0
+    container_name: supabase-storage
+    environment:
+      ANON_KEY: "anonkey"
+      SERVICE_KEY: "servicekey"
+      POSTGREST_URL: "http://supabase-realtime:4000"
+      DATABASE_URL: "postgres://postgres:password@172.27.0.1:5432/count_trust_admin"
+      FILE_SIZE_LIMIT: "52428800"
+      PGRST_JWT_SECRET: "supersecretjwtkey"
+      
+      # Storage Backend Configuration
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: "supabase-storage"
+      REGION: "us-east-1"
+      
+      # FIX FOR: TENANT_ID is undefined
+      TENANT_ID: "default-tenant"
+    volumes:
+      - ./storage_data:/var/lib/storage
+    ports:
+      - "5000:5000"
+    depends_on:
+      - supabase-realtime
+      
+# version: "3.9"
+
+# services:
+
+#   # --------------------
+#   # Supabase Realtime Server
+#   # --------------------
+#   supabase-realtime:
+#     image: supabase/realtime:v2.25.0
+#     container_name: supabase-realtime
+#     environment:
+#       DB_HOST: 172.27.0.1
+#       DB_NAME: count_trust_admin
+#       DB_USER: postgres
+#       DB_PASSWORD: password
+#       DB_PORT: 5432
+#       DB_SSL: "false"
+#       PORT: 4000
+#       SECRET_KEY_BASE: "5179731f1d1b678051b3ca3d68a3873164340eff87729bd50044b2e4eb917352d675c4f80953c37d463a5473c170bcc792780b7c538f4baddbca2a4604dca4c7"
+#       APP_NAME: "count_trust_admin_realtime"
+#     ports:
+#       - "4000:4000"
+
+#   # --------------------
+#   # Supabase Auth (GoTrue)
+#   # --------------------
+#   # supabase-auth:
+#   #   image: supabase/gotrue:v2.7.1
+#   #   container_name: supabase-auth
+#   #   environment:
+#   #     GOTRUE_DB_DRIVER: "postgres"
+#   #     GOTRUE_DB_HOST: 172.27.0.1
+#   #     GOTRUE_DB_NAME: count_trust_admin
+#   #     GOTRUE_DB_USER: postgres
+#   #     GOTRUE_DB_PASSWORD: password
+#   #     SITE_URL: "http://localhost:3000"
+#   #     JWT_SECRET: "supersecretjwtkey"   # change this in dev or prod
+#   #   ports:
+#   #     - "9999:9999"
+
+#   supabase-auth:
+#     image: supabase/gotrue:v2.7.1
+#     container_name: supabase-auth
+#     environment:
+#       DATABASE_URL: "postgres://postgres:password@172.27.0.1:5432/count_trust_admin"
+#       SITE_URL: "http://localhost:3000"
+#       JWT_SECRET: "supersecretjwtkey"
+#     ports:
+#       - "9999:9999"
+
+
+#   # --------------------
+#   # Supabase Storage
+#   # --------------------
+#   supabase-storage:
+#     image: supabase/storage-api:v0.23.0
+#     container_name: supabase-storage
+#     environment:
+#       ANON_KEY: "anonkey"
+#       SERVICE_KEY: "servicekey"
+#       POSTGREST_URL: "http://supabase-realtime:4000"
+#       DATABASE_URL: "postgres://postgres:password@172.27.0.1:5432/count_trust_admin"
+#       FILE_SIZE_LIMIT: "52428800"   # 50 MB in bytes
+#     ports:
+#       - "5000:5000"
+#     depends_on:
+#       - supabase-realtime
+
+
+
+#   # supabase-storage:
+#   #   image: supabase/storage-api:v0.23.0
+#   #   container_name: supabase-storage
+#   #   environment:
+#   #     ANON_KEY: "anonkey"
+#   #     SERVICE_KEY: "servicekey"
+#   #     POSTGREST_URL: "http://supabase-realtime:4000"
+#   #     DATABASE_URL: "postgres://postgres:password@172.27.0.1:5432/count_trust_admin"
+#   #   ports:
+#   #     - "5000:5000"
+#   #   depends_on:
+#   #     - supabase-realtime

@@ -1,0 +1,13 @@
+.git
+.github
+.env
+vendor/
+node_modules/
+docker-compose.yml
+Dockerfile
+Dockerfile_production
+README.md
+docker-compose-production.yaml
+docker-compose-staging.yaml
+docker-image-build-admin-productionsh
+docker-image-build-admin-staging.sh
